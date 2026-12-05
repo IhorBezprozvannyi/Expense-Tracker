@@ -29,4 +29,8 @@ public interface ExpenseDAO {
 
     @Query("SELECT SUM(amount) FROM expenses WHERE categoryId = :categoryId AND date BETWEEN :start AND :end")
     LiveData<Long> getTotalForCategoryInRange(int categoryId, long start, long end);
+
+    @Query("SELECT categoryId, SUM(amount) AS total FROM expenses " +
+            "WHERE date BETWEEN :start AND :end GROUP BY categoryId ORDER BY total DESC")
+    LiveData<List<CategoryTotal>> getCategoryTotals(long start, long end);
 }

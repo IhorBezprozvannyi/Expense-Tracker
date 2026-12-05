@@ -49,4 +49,8 @@ public class ExpenseRepository {
     public LiveData<Long> getTotalForRange(long start, long end) {
         return expenseDao.getTotalForRange(start, end);
     }
+
+    public LiveData<List<CategoryTotal>> getCategoryTotals(long start, long end) {
+        return expenseDao.getCategoryTotals(start, end);
+    }
 }
