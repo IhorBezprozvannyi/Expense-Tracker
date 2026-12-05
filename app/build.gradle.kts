@@ -47,4 +47,5 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     implementation("androidx.room:room-runtime:2.8.5")
     annotationProcessor("androidx.room:room-compiler:2.8.5")
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 }
