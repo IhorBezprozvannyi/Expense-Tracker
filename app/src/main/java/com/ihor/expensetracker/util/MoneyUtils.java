@@ -30,6 +30,10 @@ public class MoneyUtils {
         }
     }
 
+    public static int percentUsed(long spent, long budget) {
+        if (budget <= 0) return 0;
+        return (int) Math.min(100, Math.round(100.0 * spent / budget));
+    }
     public static String format(long cents) {
         return BigDecimal.valueOf(cents, 2).toPlainString();
     }

@@ -6,8 +6,10 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.annotation.NonNull;
 import androidx.sqlite.db.SupportSQLiteDatabase;
+import androidx.room.migration.Migration;
 
-@Database(entities = {Category.class, Expense.class, Budget.class, Settings.class}, version = 1)
+@Database(entities = {Category.class, Expense.class, Budget.class, Settings.class},
+        version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract CategoryDAO categoryDao();
@@ -17,6 +19,13 @@ public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
 
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE settings ADD COLUMN monthlyBudget INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -25,7 +34,9 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "expense_tracker_db"
-                    ).addCallback(SEED_CALLBACK).build();
+                    ).addCallback(SEED_CALLBACK)
+                            .addMigrations(MIGRATION_1_2)
+                            .build();
                 }
             }
         }

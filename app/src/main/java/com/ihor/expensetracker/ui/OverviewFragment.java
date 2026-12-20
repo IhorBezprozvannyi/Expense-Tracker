@@ -36,11 +36,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 public class OverviewFragment extends Fragment {
 
     private FragmentOverviewBinding binding;
     private Map<Integer, String> categoryNames = new HashMap<>();
     private List<CategoryTotal> lastTotals = new ArrayList<>();
+
+    private long lastSpent = 0;
+    private long lastBudget = 0;
+    private ExpenseViewModel viewModel;
 
     @Nullable
     @Override
@@ -54,7 +63,7 @@ public class OverviewFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        ExpenseViewModel viewModel =
+        viewModel =
                 new ViewModelProvider(requireActivity()).get(ExpenseViewModel.class);
 
         binding.textMonth.setText(
@@ -78,9 +87,18 @@ public class OverviewFragment extends Fragment {
                 recentAdapter.submitList(
                         new ArrayList<>(expenses.subList(0, Math.min(5, expenses.size())))));
 
-        viewModel.getMonthTotal().observe(getViewLifecycleOwner(), total ->
-                binding.textMonthTotal.setText(
-                        "€" + MoneyUtils.format(total == null ? 0 : total)));
+        viewModel.getMonthTotal().observe(getViewLifecycleOwner(), total -> {
+            lastSpent = total == null ? 0 : total;
+            binding.textMonthTotal.setText("€" + MoneyUtils.format(lastSpent));
+            updateBudgetUi();
+        });
+
+        viewModel.getSettings().observe(getViewLifecycleOwner(), s -> {
+            lastBudget = s == null ? 0 : s.monthlyBudget;
+            updateBudgetUi();
+        });
+
+        binding.buttonEditBudget.setOnClickListener(v -> showBudgetDialog());
 
         viewModel.getMonthCategoryTotals().observe(getViewLifecycleOwner(), totals -> {
             lastTotals = totals;
@@ -158,5 +176,51 @@ public class OverviewFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    private void updateBudgetUi() {
+        if (binding == null) return;
+
+        if (lastBudget <= 0) {
+            binding.textBudgetInfo.setText("No monthly budget set");
+            binding.progressBudget.setVisibility(View.GONE);
+            binding.buttonEditBudget.setText("Set budget");
+            return;
+        }
+
+        long left = lastBudget - lastSpent;
+        boolean over = left < 0;
+        binding.textBudgetInfo.setText(over
+                ? "€" + MoneyUtils.format(-left) + " over budget (€" + MoneyUtils.format(lastBudget) + ")"
+                : "€" + MoneyUtils.format(left) + " left of €" + MoneyUtils.format(lastBudget));
+
+        int normal = MaterialColors.getColor(binding.progressBudget,
+                com.google.android.material.R.attr.colorPrimary);
+        binding.progressBudget.setIndicatorColor(over ? Color.parseColor("#C62828") : normal);
+        binding.progressBudget.setProgress(MoneyUtils.percentUsed(lastSpent, lastBudget));
+        binding.progressBudget.setVisibility(View.VISIBLE);
+        binding.buttonEditBudget.setText("Edit budget");
+    }
+
+    private void showBudgetDialog() {
+        EditText input = new EditText(requireContext());
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setHint("Amount in €");
+        if (lastBudget > 0) input.setText(MoneyUtils.format(lastBudget));
+
+        FrameLayout holder = new FrameLayout(requireContext());
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        holder.setPadding(pad, pad / 2, pad, 0);
+        holder.addView(input);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Monthly budget")
+                .setView(holder)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    long cents = MoneyUtils.parse(input.getText().toString());
+                    if (cents >= 0) viewModel.setMonthlyBudget(cents); // invalid text gives -1: ignored
+                })
+                .show();
     }
 }

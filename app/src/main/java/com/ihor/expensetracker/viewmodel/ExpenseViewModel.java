@@ -11,6 +11,7 @@ import com.ihor.expensetracker.data.Expense;
 import com.ihor.expensetracker.data.ExpenseRepository;
 import com.ihor.expensetracker.util.DateUtils;
 import com.ihor.expensetracker.data.CategoryTotal;
+import com.ihor.expensetracker.data.Settings;
 
 import java.util.List;
 
@@ -21,6 +22,8 @@ public class ExpenseViewModel extends AndroidViewModel {
     private final LiveData<List<Category>> allCategories;
     private final LiveData<Long> monthTotal;
 
+    private final LiveData<Settings> settings;
+
     private final LiveData<List<CategoryTotal>> monthCategoryTotals;
 
     public ExpenseViewModel(@NonNull Application application) {
@@ -28,6 +31,7 @@ public class ExpenseViewModel extends AndroidViewModel {
         repository = new ExpenseRepository(application);
         allExpenses = repository.getAllExpenses();
         allCategories = repository.getAllCategories();
+        settings = repository.getSettings();
 
         long now = System.currentTimeMillis();
         monthTotal = repository.getTotalForRange(
@@ -39,8 +43,9 @@ public class ExpenseViewModel extends AndroidViewModel {
 
     public LiveData<List<Expense>> getAllExpenses() { return allExpenses; }
     public LiveData<List<Category>> getAllCategories() { return allCategories; }
+    public LiveData<Settings> getSettings() { return settings; }
+    public void setMonthlyBudget(long cents) { repository.setMonthlyBudget(cents); }
 
-    /** Total spent this month in cents. Emits null when there are no expenses. */
     public LiveData<Long> getMonthTotal() { return monthTotal; }
 
     public void addExpense(long amount, int categoryId, long date, String note) {

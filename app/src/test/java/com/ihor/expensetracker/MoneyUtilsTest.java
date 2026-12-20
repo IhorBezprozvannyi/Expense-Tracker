@@ -44,4 +44,11 @@ public class MoneyUtilsTest {
         assertEquals(500, MoneyUtils.parse("5"));
         assertEquals(-1, MoneyUtils.parse("abc"));
     }
+    @Test
+    public void percentUsed_handlesNormalOverAndNoBudget() {
+        assertEquals(50, MoneyUtils.percentUsed(500, 1000));
+        assertEquals(100, MoneyUtils.percentUsed(2000, 1000));
+        assertEquals(0, MoneyUtils.percentUsed(100, 0));
+    }
+
 }

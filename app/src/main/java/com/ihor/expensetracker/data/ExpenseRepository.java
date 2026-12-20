@@ -53,4 +53,17 @@ public class ExpenseRepository {
     public LiveData<List<CategoryTotal>> getCategoryTotals(long start, long end) {
         return expenseDao.getCategoryTotals(start, end);
     }
+
+    public LiveData<Settings> getSettings() {
+        return settingsDao.getSettings();
+    }
+
+    public void setMonthlyBudget(long cents) {
+        executor.execute(() -> {
+            Settings s = settingsDao.getSettingsNow();
+            if (s == null) s = new Settings();   // first time: no row exists yet
+            s.monthlyBudget = cents;
+            settingsDao.save(s);
+        });
+    }
 }
